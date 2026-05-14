@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Smart Attendance System - Real Time</title>
+    <link rel="stylesheet" href="style.css">
+    
+    <!-- Chart.js for visualization -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- AI & QR Libraries -->
+    <script src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
+    <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <!-- Alerts Container -->
+    <div id="alert-container"></div>
+
+    <!-- Login Container -->
+    <div id="login-container" class="view active">
+        <div class="login-card glass-panel">
+            <div class="logo">
+                <i class="fa-solid fa-graduation-cap"></i>
+            </div>
+            <h2>Student Portal Login</h2>
+            <p>AI-Based Punctuality Tracking</p>
+            <form id="login-form">
+                <div class="input-group">
+                    <i class="fa-solid fa-id-card"></i>
+                    <input type="text" id="roll-input" placeholder="Enter Roll Number (e.g., 101)" required>
+                </div>
+                <div class="input-group">
+                    <i class="fa-solid fa-user"></i>
+                    <input type="text" id="name-input" placeholder="Enter Full Name" required>
+                </div>
+                <button type="submit" class="btn primary-btn">Access Dashboard</button>
+            </form>
+            <div class="login-hints" style="margin-top: 15px;">
+                <small>Requires Camera Permissions (localhost/HTTPS)</small>
+            </div>
+        </div>
+    </div>
+
+    <!-- Dashboard Container -->
+    <div id="dashboard-container" class="view">
+        <nav class="navbar glass-panel">
+            <div class="brand">
+                <i class="fa-solid fa-graduation-cap"></i>
+                <span>Smart Attendance</span>
+            </div>
+            <div class="nav-info">
+                <div class="live-clock" id="live-clock">00:00:00 AM</div>
+                <div class="user-profile">
+                    <div class="avatar"><i class="fa-solid fa-user-astronaut"></i></div>
+                    <div class="user-details">
+                        <span id="display-name">Student Name</span>
+                        <small id="display-roll">Roll: ---</small>
+                    </div>
+                </div>
+                <button id="logout-btn" class="btn icon-btn" title="Logout"><i class="fa-solid fa-right-from-bracket"></i></button>
+            </div>
+        </nav>
+
+        <main class="dashboard-grid">
+            <!-- Left Column: Attendance Panel -->
+            <div class="left-col">
+                <div class="card glass-panel scanner-card">
+                    <h3><i class="fa-solid fa-camera-retro"></i> Live AI Scanner</h3>
+                    <div class="scanner-container">
+                        <!-- Standard Video for Face AI -->
+                        <video id="webcam" autoplay playsinline muted></video>
+                        <canvas id="overlay"></canvas>
+                        
+                        <!-- Container for HTML5 QR Reader -->
+                        <div id="qr-reader"></div>
+                        
+                        <div id="scan-status" class="scan-status">System Initializing...</div>
+                    </div>
+                    <div class="action-buttons">
+                        <button id="btn-face" class="btn action-btn" disabled><i class="fa-solid fa-face-viewfinder"></i> Auto-Detect Face</button>
+                        <button id="btn-qr" class="btn action-btn" disabled><i class="fa-solid fa-qrcode"></i> Scan QR Code</button>
+                    </div>
+                </div>
+                
+                <!-- Dynamic QR Code Display -->
+                <div class="card glass-panel" style="margin-top: 20px; text-align: center;">
+                    <h3 style="margin-bottom: 15px; font-size: 1.1rem; justify-content: center;"><i class="fa-solid fa-id-badge"></i> Your Unique QR Code</h3>
+                    <div style="display: flex; flex-direction: column; align-items: center;">
+                        <div id="qrcode-display" style="background: white; padding: 12px; border-radius: 12px; box-shadow: 0 4px 10px rgba(0,0,0,0.1);"></div>
+                        <p style="margin-top: 15px; font-size: 0.85rem; color: #475569;">Show this QR to the webcam scanner to mark attendance if facial recognition is hindered.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Column: Stats & Analytics -->
+            <div class="right-col">
+                <div class="stats-grid">
+                    <div class="stat-card glass-panel">
+                        <div class="stat-icon bg-blue"><i class="fa-solid fa-calendar-check"></i></div>
+                        <div class="stat-info">
+                            <h4>Total Attendance</h4>
+                            <h2 id="stat-total">0</h2>
+                        </div>
+                    </div>
+                    <div class="stat-card glass-panel">
+                        <div class="stat-icon bg-green"><i class="fa-solid fa-clock"></i></div>
+                        <div class="stat-info">
+                            <h4>On Time</h4>
+                            <h2 id="stat-ontime">0</h2>
+                        </div>
+                    </div>
+                    <div class="stat-card glass-panel">
+                        <div class="stat-icon bg-red"><i class="fa-solid fa-stopwatch"></i></div>
+                        <div class="stat-info">
+                            <h4>Late Entries</h4>
+                            <h2 id="stat-late">0</h2>
+                        </div>
+                    </div>
+                    <div class="stat-card glass-panel">
+                        <div class="stat-icon bg-purple"><i class="fa-solid fa-chart-line"></i></div>
+                        <div class="stat-info">
+                            <h4>Punctuality</h4>
+                            <h2 id="stat-punctuality">0%</h2>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="chart-history-grid">
+                    <div class="card glass-panel chart-card">
+                        <h3><i class="fa-solid fa-chart-pie"></i> Punctuality Overview</h3>
+                        <div class="chart-container">
+                            <canvas id="punctualityChart"></canvas>
+                        </div>
+                    </div>
+
+                    <div class="card glass-panel history-card">
+                        <h3><i class="fa-solid fa-clock-rotate-left"></i> Recent History</h3>
+                        <div class="table-container">
+                            <table id="history-table">
+                                <thead>
+                                    <tr>
+                                        <th>Date</th>
+                                        <th>Time</th>
+                                        <th>Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <!-- Rows injected via JS -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
